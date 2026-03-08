@@ -1,0 +1,32 @@
+import torch
+
+
+# Wrapping class for tokenizer
+def build_data_collator(tokenizer):
+    # Data collator function
+    def data_collator(batch):
+        # Extract input texts and corresponding labels from the batch
+        texts = [item["text"] for item in batch]
+        labels = [item["label"] for item in batch]
+
+        # Tokenize input texts with dynamic padding
+        encoded_texts = tokenizer(
+            texts,
+            padding="longest",
+            truncation=True,
+            max_length=512,
+            return_tensors="pt",
+        )
+
+        # Convert labels to a float tensor for regression task
+        labels = torch.tensor(labels, dtype=torch.float32)
+
+        # Return model inputs in the format expected by HuggingFace Trainer
+        return {
+            "input_ids": encoded_texts["input_ids"],
+            "attention_mask": encoded_texts["attention_mask"],
+            "labels": labels,
+        }
+
+    # Return the configured collator function
+    return data_collator

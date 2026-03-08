@@ -1,0 +1,9 @@
+data/train
+data/dev
+out/
+res/
+__pycache__
+wandb/
+script
+.env
+.vscode

@@ -1,0 +1,94 @@
+import os
+import sys
+
+# Get parent folder path
+parent_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# Append to sys.path
+sys.path.append(parent_dir)
+
+from torch.utils.data import Dataset
+
+import pandas as pd
+
+import unicodedata
+
+
+# Custom dataset for BEA Shared Task
+class KVLDataset(Dataset):
+    def __init__(self, df):
+        self.df = df.reset_index(drop=True)
+
+    def __len__(self):
+        return len(self.df)
+
+    def __getitem__(self, idx):
+        row = self.df.iloc[idx]
+
+        prompt = (
+            f"Target word: {row['target']} ({row['pos']})\n"
+            f"Clue: {row['clue']}\n\n"
+            f"L1 source word: {row['source']}\n"
+            f"L1 context: {row['context']}"
+        )
+
+        return {"text": prompt, "label": row["score"]}
+
+
+# Normalize a string to Unicode NFC form
+def norm_nfc(str):
+    return unicodedata.normalize("NFC", str)
+
+
+# Function to re-define given training data
+def load_data(data_path):
+    # Load csv file
+    kvl_shared_task_df = pd.read_csv(data_path)
+
+    # Data transformation
+    kvl_shared_task_df["target"] = kvl_shared_task_df["en_target_word"].str.strip()
+    kvl_shared_task_df["pos"] = (
+        kvl_shared_task_df["en_target_pos"].str.strip().str.lower()
+    )
+    kvl_shared_task_df["clue"] = (
+        kvl_shared_task_df["en_target_clue"].str.strip().str.lower()
+    )
+    kvl_shared_task_df["source"] = (
+        kvl_shared_task_df["L1_source_word"].str.strip().map(norm_nfc)
+    )
+    kvl_shared_task_df["context"] = (
+        kvl_shared_task_df["L1_context"].str.strip().map(norm_nfc)
+    )
+    kvl_shared_task_df["score"] = kvl_shared_task_df["GLMM_score"].astype(float)
+
+    # Reorder DataFrame's columns
+    new_columns = ["target", "pos", "clue", "source", "context", "score"]
+    kvl_shared_task_df = kvl_shared_task_df[new_columns]
+
+    return kvl_shared_task_df
+
+
+if __name__ == "__main__":
+    # Local vars
+    train_dataset = "kvl_shared_task_es_train.csv"
+    dev_dataset = "kvl_shared_task_es_dev.csv"
+    train_path = f"{parent_dir}/data/train/es/{train_dataset}"
+    dev_path = f"{parent_dir}/data/dev/es/{dev_dataset}"
+
+    # Load KVL shared task data
+    kvl_shared_task_train_df = load_data(data_path=train_path)
+    kvl_shared_task_dev_df = load_data(data_path=dev_path)
+
+    # Define KVL shared task dataset
+    kvl_shared_task_train_dataset = KVLDataset(df=kvl_shared_task_train_df)
+    kvl_shared_task_dev_dataset = KVLDataset(df=kvl_shared_task_dev_df)
+
+    # Print sample
+    print(len(kvl_shared_task_train_dataset))
+    print(len(kvl_shared_task_dev_dataset))
+    print()
+    print(kvl_shared_task_train_dataset[0]["text"])
+    print(kvl_shared_task_train_dataset[0]["label"])
+    print()
+    print(kvl_shared_task_dev_dataset[0]["text"])
+    print(kvl_shared_task_dev_dataset[0]["label"])
+    print()

@@ -1,0 +1,19 @@
+# PyTorch CUDA 11.8 wheels
+--extra-index-url https://download.pytorch.org/whl/cu118
+
+# Core scientific stack
+numpy==2.4.2
+pandas==3.0.1
+scipy==1.17.1
+scikit-learn==1.8.0
+
+# PyTorch
+torch==2.7.1+cu118
+torchvision==0.22.1+cu118
+torchaudio==2.7.1+cu118
+
+# NLP / LLM
+transformers==5.2.0
+
+# Experiment tracking
+wandb==0.25.0
