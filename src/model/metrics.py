@@ -25,3 +25,20 @@ def create_compute_metrics(train_mean, train_std):
         return {"rmse": rmse, "pearson": p_corr}
 
     return compute_metrics
+
+
+# Metric function used by HuggingFace Trainer
+def compute_metrics(eval_pred):
+    # Unpacking predictions and labels
+    preds, labels = eval_pred
+
+    # Flatten to 1D arrays
+    preds = preds.flatten()
+    labels = labels.flatten()
+
+    # Metrics
+    rmse = root_mean_squared_error(labels, preds)
+    p_corr, _ = pearsonr(labels, preds)
+
+    # Return evaluation metrics dictionary
+    return {"rmse": rmse, "pearson": p_corr}

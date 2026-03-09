@@ -7,3 +7,4 @@ wandb/
 script
 .env
 .vscode
+main.py

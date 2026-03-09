@@ -25,10 +25,10 @@ class KVLDataset(Dataset):
         row = self.df.iloc[idx]
 
         prompt = (
-            f"Target word: {row['target']} ({row['pos']})\n"
-            f"Clue: {row['clue']}\n\n"
-            f"L1 source word: {row['source']}\n"
-            f"L1 context: {row['context']}"
+            f"Spanish context: {row['context']}\n"
+            f"Spanish word: {row['source']}\n"
+            f"English translation: {row['target']}\n"
+            f"Meaning clue: {row['clue']} ({row['pos']})"
         )
 
         return {"text": prompt, "label": row["score"]}
@@ -52,12 +52,8 @@ def load_data(data_path):
     kvl_shared_task_df["clue"] = (
         kvl_shared_task_df["en_target_clue"].str.strip().str.lower()
     )
-    kvl_shared_task_df["source"] = (
-        kvl_shared_task_df["L1_source_word"].str.strip().map(norm_nfc)
-    )
-    kvl_shared_task_df["context"] = (
-        kvl_shared_task_df["L1_context"].str.strip().map(norm_nfc)
-    )
+    kvl_shared_task_df["source"] = kvl_shared_task_df["L1_source_word"].str.strip()
+    kvl_shared_task_df["context"] = kvl_shared_task_df["L1_context"].str.strip()
     kvl_shared_task_df["score"] = kvl_shared_task_df["GLMM_score"].astype(float)
 
     # Reorder DataFrame's columns

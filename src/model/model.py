@@ -74,12 +74,12 @@ def load_encoder(model_id, dtype):
 
     # Load the encoder model
     encoder = AutoModel.from_pretrained(
-        model_id, torch_dtype=dtype, device_map={"": 0}, trust_remote_code=True
+        model_id, torch_dtype=dtype, trust_remote_code=True
     )
 
     # Optimize the model for memory-efficient training
     encoder.config.use_cache = False
-    encoder.gradient_checkpointing_enable()
+    # encoder.gradient_checkpointing_enable()
 
     return tokenizer, encoder
 
