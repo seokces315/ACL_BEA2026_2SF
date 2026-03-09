@@ -14,6 +14,9 @@ torchaudio==2.7.1+cu118
 
 # NLP / LLM
 transformers==5.2.0
+accelerate==1.13.0
+tiktoken==0.12.0
+sentencepiece== 0.2.1
 
 # Experiment tracking
 wandb==0.25.0

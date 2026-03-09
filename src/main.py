@@ -12,6 +12,8 @@ from transformers import AutoModel
 
 from sklearn.model_selection import StratifiedKFold
 
+from safetensors.torch import load_file
+
 from sklearn.metrics import root_mean_squared_error
 from scipy.stats import pearsonr
 
@@ -35,6 +37,10 @@ warnings.filterwarnings("ignore")
 import logging
 
 logging.getLogger("transformers").setLevel(logging.ERROR)
+
+from huggingface_hub.utils import logging
+
+logging.set_verbosity_error()
 
 
 # Return the grandparent directory path
@@ -97,7 +103,7 @@ def main(args):
         set_seed(args.seed + fold_idx)
 
         # Initialize W%B only with project name
-        project_name = f"{args.project_name}_{fold_idx + 1}"
+        project_name = f"{args.project_name}_Fold{fold_idx + 1}"
         wandb.init(project=project_name, name=run_name, reinit=True)
 
         # Split training DataFrame into the current fold's subset
@@ -252,7 +258,7 @@ def main(args):
         )
 
         # Load the trained weights for the current fold
-        state_dict = torch.load(f"{best_model_dir}/pytorch_model.bin")
+        state_dict = load_file(os.path.join(best_model_dir, "model.safetensors"))
         model.load_state_dict(state_dict)
 
         # Move model to device and set evaluation mode
@@ -261,7 +267,15 @@ def main(args):
         model.eval()
 
         # Initialize a Trainer for inference
-        trainer = Trainer(model=model, data_collator=data_collator)
+        testing_args = TrainingArguments(
+            output_dir="/tmp/hf_trainer",
+            per_device_eval_batch_size=args.batch_size,
+            bf16=bf16_available,
+            disable_tqdm=False,
+            remove_unused_columns=False,
+            label_names=["labels"],
+        )
+        trainer = Trainer(model=model, args=testing_args, data_collator=data_collator)
 
         # Run inference on the test dataset and collect predictions from this fold
         fold_preds = trainer.predict(test_dataset=test_dataset)
