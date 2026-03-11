@@ -2,6 +2,7 @@ import os
 import random
 
 import torch
+import json
 
 import numpy as np
 
@@ -31,3 +32,45 @@ def supports_bf16():
 
     major, _ = torch.cuda.get_device_capability()
     return major >= 8
+
+
+# Save cross-validation results and aggregated metrics
+def save_cv_results(fold_results, result_path):
+    # Extract scores from each fold
+    rmse_scores = [
+        result.get("rmse", result.get("eval_rmse")) for result in fold_results
+    ]
+    pearson_scores = [
+        result.get("pearson", result.get("eval_rmse")) for result in fold_results
+    ]
+
+    # Compute mean across folds
+    mean_rmse = float(np.mean(rmse_scores))
+    mean_pearson = float(np.mean(pearson_scores))
+
+    # Organize fold-wise and aggregated results into a dictionary
+    results = {
+        "fold_rmse": rmse_scores,
+        "fold_pearson": pearson_scores,
+        "mean_rmse": mean_rmse,
+        "mean_pearson": mean_pearson,
+    }
+
+    # Save results as a JSON file
+    with open(result_path, "w") as f:
+        json.dump(results, f, indent=4, ensure_ascii=False)
+
+
+# Append final RMSE and Pearson scores to the result JSON
+def add_final_results(result_path, rmse, pearson):
+    # Load existing result json
+    with open(result_path, "r") as f:
+        results = json.load(f)
+
+    # A final ensemble evaluation metrics
+    results["final_rmse"] = float(rmse)
+    results["final_pearson"] = float(pearson)
+
+    # Save updated results
+    with open(result_path, "w") as f:
+        json.dump(results, f, indent=4, ensure_ascii=False)

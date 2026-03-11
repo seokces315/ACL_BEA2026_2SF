@@ -1,10 +1,8 @@
-data/train
-data/dev
 out/
 res/
-__pycache__
+script/
 wandb/
-script
-.env
+__pycache__
 .vscode
+.env
 main.py

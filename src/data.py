@@ -14,6 +14,33 @@ import unicodedata
 
 
 # Custom dataset for BEA Shared Task
+class KVLDataset_(Dataset):
+    def __init__(self, df, tokenizer):
+        self.df = df.reset_index(drop=True)
+        self.tokenizer = tokenizer
+        self.cols = ["source", "context", "clue", "target"]
+
+    def __len__(self):
+        return len(self.df)
+
+    def __getitem__(self, idx):
+        row = self.df.iloc[idx]
+
+        prompt = f" {self.tokenizer.sep_token} ".join(row[col] for col in self.cols)
+
+        encoded = self.tokenizer(
+            prompt,
+            padding=False,
+            truncation=True,
+            max_length=512,
+        )
+
+        encoded["labels"] = row["score"]
+
+        return encoded
+
+
+# Custom dataset for BEA Shared Task
 class KVLDataset(Dataset):
     def __init__(self, df):
         self.df = df.reset_index(drop=True)
@@ -52,8 +79,12 @@ def load_data(data_path):
     kvl_shared_task_df["clue"] = (
         kvl_shared_task_df["en_target_clue"].str.strip().str.lower()
     )
-    kvl_shared_task_df["source"] = kvl_shared_task_df["L1_source_word"].str.strip()
-    kvl_shared_task_df["context"] = kvl_shared_task_df["L1_context"].str.strip()
+    kvl_shared_task_df["source"] = (
+        kvl_shared_task_df["L1_source_word"].map(norm_nfc).str.strip()
+    )
+    kvl_shared_task_df["context"] = (
+        kvl_shared_task_df["L1_context"].map(norm_nfc).str.strip()
+    )
     kvl_shared_task_df["score"] = kvl_shared_task_df["GLMM_score"].astype(float)
 
     # Reorder DataFrame's columns

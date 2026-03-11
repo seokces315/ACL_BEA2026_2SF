@@ -4,6 +4,58 @@ from .head import LinearHead, MLPHead
 from transformers import AutoTokenizer, AutoModel
 
 import torch.nn as nn
+import torch
+
+
+# Encoder-based regression model
+class EncoderRegressor(nn.Module):
+    def __init__(self, model_id, pooling_type):
+        super(EncoderRegressor, self).__init__()
+
+        # Load pre-trained encoder backbone
+        self.encoder = AutoModel.from_pretrained(model_id)
+        hidden_size = self.encoder.config.hidden_size
+
+        # Apply layer normalization, dropouts, and a linear regression head
+        self.norm = nn.LayerNorm(hidden_size)
+        # Select the pooler based on the specified type
+        pooling_map = {
+            "CLS": CLSPooling(),
+            "LAST": LastTokenPooling(),
+            "MEAN": MeanPooling(),
+            "ATTN": AttentionPooling(hidden_dim=hidden_size),
+        }
+        self.pooler = pooling_map[pooling_type]
+        self.dropouts = nn.ModuleList([nn.Dropout(0.1 * (i + 1)) for i in range(5)])
+        self.linear = nn.Linear(hidden_size, 1)
+
+    def forward(self, **input_dicts):
+        # Extract input tensors from the batch dictionary
+        input_ids = input_dicts["input_ids"]
+        attention_mask = input_dicts["attention_mask"]
+
+        # Perform encoder backbone inferencing
+        outputs = self.encoder(
+            input_ids=input_ids,
+            attention_mask=attention_mask,
+            output_hidden_states=False,
+        )
+
+        # Apply pooling over the last hidden state
+        last_hidden_state = outputs.last_hidden_state
+        pooled = self.pooler(last_hidden_state, attention_mask)
+
+        # Compute task-specific logits
+        normed_output = self.norm(pooled)
+        logits = torch.stack(
+            [self.linear(dropout(normed_output)) for dropout in self.dropouts], dim=0
+        ).mean(dim=0)
+
+        # Compute regression loss when labels are available
+        labels = input_dicts["labels"]
+        loss = nn.MSELoss()(logits.view(-1), labels.view(-1).float())
+
+        return {"loss": loss, "logits": logits}
 
 
 # Custom Encoder-only model for fine-tuning on KVL task
@@ -67,15 +119,13 @@ class EncoderTaskModel(nn.Module):
 
 
 # Load the Encoder-only Model
-def load_encoder(model_id, dtype):
+def load_encoder(model_id):
     # Initialize tokenizer and set configurations
-    tokenizer = AutoTokenizer.from_pretrained(model_id, trust_remote_code=True)
+    tokenizer = AutoTokenizer.from_pretrained(model_id)
     tokenizer.padding_side = "right"
 
     # Load the encoder model
-    encoder = AutoModel.from_pretrained(
-        model_id, torch_dtype=dtype, trust_remote_code=True
-    )
+    encoder = AutoModel.from_pretrained(model_id)
 
     # Optimize the model for memory-efficient training
     encoder.config.use_cache = False

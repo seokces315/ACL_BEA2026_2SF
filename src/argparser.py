@@ -34,9 +34,6 @@ def parse_args():
         "--n_splits", default=5, type=int, help="Number of folds for cross-validation"
     )
     arg_parser.add_argument(
-        "--project_name", default="KVL", type=str, help="W&B Project name"
-    )
-    arg_parser.add_argument(
         "--batch_size", default=8, type=int, help="Batch size per device"
     )
     arg_parser.add_argument(

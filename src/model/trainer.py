@@ -1,5 +1,7 @@
 import torch
 
+import numpy as np
+
 
 # Wrapping class for tokenizer
 def build_data_collator(tokenizer):
@@ -30,3 +32,11 @@ def build_data_collator(tokenizer):
 
     # Return the configured collator function
     return data_collator
+
+
+# Function for aggregate predictions from multiple folds
+def ensemble_predictions(ensemble_preds):
+    # Aggregate ensemble predictions
+    final_preds = np.mean(ensemble_preds, axis=0)
+
+    return final_preds

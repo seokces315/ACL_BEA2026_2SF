@@ -19,10 +19,10 @@ def create_compute_metrics(train_mean, train_std):
 
         # Metrics
         rmse = root_mean_squared_error(labels, preds)
-        p_corr, _ = pearsonr(labels, preds)
+        pearson, _ = pearsonr(labels, preds)
 
         # Return evaluation metrics dictionary
-        return {"rmse": rmse, "pearson": p_corr}
+        return {"rmse": rmse, "pearson": pearson}
 
     return compute_metrics
 
@@ -38,7 +38,7 @@ def compute_metrics(eval_pred):
 
     # Metrics
     rmse = root_mean_squared_error(labels, preds)
-    p_corr, _ = pearsonr(labels, preds)
+    pearson, _ = pearsonr(labels, preds)
 
     # Return evaluation metrics dictionary
-    return {"rmse": rmse, "pearson": p_corr}
+    return {"rmse": rmse, "pearson": pearson}
