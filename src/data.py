@@ -13,10 +13,11 @@ import pandas as pd
 import unicodedata
 
 
-# Custom dataset for BEA Shared Task
-class KVLDataset_(Dataset):
-    def __init__(self, df, tokenizer):
+# Spanish dataset for BEA Shared Task
+class SpanishDataset(Dataset):
+    def __init__(self, df, template_type, tokenizer):
         self.df = df.reset_index(drop=True)
+        self.template_type = template_type
         self.tokenizer = tokenizer
         self.cols = ["source", "context", "clue", "target"]
 
@@ -26,18 +27,16 @@ class KVLDataset_(Dataset):
     def __getitem__(self, idx):
         row = self.df.iloc[idx]
 
-        prompt = f" {self.tokenizer.sep_token} ".join(row[col] for col in self.cols)
+        if self.template_type == "basic":
+            prompt = f" {self.tokenizer.sep_token} ".join(row[col] for col in self.cols)
+        else:
+            src = row["source"].upper()
+            tgt = row["target"]
+            clu = row["clue"]
+            ctx = row["context"]
+            prompt = f"{src} -> {tgt} | {clu} {self.tokenizer.sep_token} CONTEXT: {ctx}"
 
-        encoded = self.tokenizer(
-            prompt,
-            padding=False,
-            truncation=True,
-            max_length=512,
-        )
-
-        encoded["labels"] = row["score"]
-
-        return encoded
+        return {"text": prompt, "label": row["score"]}
 
 
 # Custom dataset for BEA Shared Task

@@ -41,7 +41,7 @@ def save_cv_results(fold_results, result_path):
         result.get("rmse", result.get("eval_rmse")) for result in fold_results
     ]
     pearson_scores = [
-        result.get("pearson", result.get("eval_rmse")) for result in fold_results
+        result.get("pearson", result.get("eval_pearson")) for result in fold_results
     ]
 
     # Compute mean across folds
