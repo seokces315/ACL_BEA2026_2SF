@@ -27,7 +27,7 @@ class SpanishDataset(Dataset):
     def __getitem__(self, idx):
         row = self.df.iloc[idx]
 
-        if self.template_type == "basic":
+        if self.template_type == "BA":
             prompt = f" {self.tokenizer.sep_token} ".join(row[col] for col in self.cols)
         else:
             src = row["source"].upper()
@@ -41,8 +41,10 @@ class SpanishDataset(Dataset):
 
 # Custom dataset for BEA Shared Task
 class KVLDataset(Dataset):
-    def __init__(self, df):
+    def __init__(self, df, template_type, tokenizer):
         self.df = df.reset_index(drop=True)
+        self.template_type = template_type
+        self.tokenizer = tokenizer
 
     def __len__(self):
         return len(self.df)
@@ -50,6 +52,15 @@ class KVLDataset(Dataset):
     def __getitem__(self, idx):
         row = self.df.iloc[idx]
 
+        if self.template_type == "BA":
+            sep = f" {self.tokenizer.sep_token} "
+
+            source = row["source"]
+            context = row["context"]
+            clue = row["clue"]
+            target = row["target"]
+
+            prompt = sep.join([source, context, clue, target])
         prompt = (
             f"Spanish context: {row['context']}\n"
             f"Spanish word: {row['source']}\n"

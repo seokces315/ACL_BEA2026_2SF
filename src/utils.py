@@ -5,6 +5,7 @@ import torch
 import json
 
 import numpy as np
+import pandas as pd
 
 
 # Seed configuration
@@ -59,6 +60,23 @@ def save_cv_results(fold_results, result_path):
     # Save results as a JSON file
     with open(result_path, "w") as f:
         json.dump(results, f, indent=4, ensure_ascii=False)
+
+
+# Save final ensemble predictions as a CSV submission file
+def save_final_preds(item_ids, final_preds, model_alias, run_name):
+    # Create a DataFrame containing item IDs and their predicted scores
+    pred_df = pd.DataFrame({"item_id": item_ids, "prediction": final_preds})
+
+    # Define the base directory where prediction files will be stored
+    base_result_dir = f"../out"
+
+    # Construct the output CSV file path using model alias and run name
+    pred_path = os.path.join(
+        base_result_dir, model_alias, f"{run_name}_predictions.csv"
+    )
+
+    # Save predictions to CSV
+    pred_df.to_csv(pred_path, index=False)
 
 
 # Append final RMSE and Pearson scores to the result JSON

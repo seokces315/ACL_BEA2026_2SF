@@ -86,3 +86,24 @@ class AttentionPooling(nn.Module):
         attn_pooled = torch.einsum("bl,blh->bh", weights, hidden_state)
 
         return attn_pooled
+
+
+#
+class TargetGuidedAttentionPooling(nn.Module):
+    # Initializer
+    def __init__(self, hidden_dim, proj_dim, dropout):
+        super(TargetGuidedAttentionPooling, self).__init__()
+
+        # Dimension used for attention projections
+        self.proj_dim = proj_dim
+
+        # Linear projections for query, key, and value
+        self.q_proj = nn.Linear(hidden_dim, self.proj_dim)
+        self.k_proj = nn.Linear(hidden_dim, self.proj_dim)
+        self.v_proj = nn.Linear(hidden_dim, hidden_dim)
+
+        # Dropout applied to attention weights
+        self.dropout = nn.Dropout(dropout)
+
+    def forward(self):
+        pass
