@@ -75,6 +75,9 @@ def save_final_preds(item_ids, final_preds, model_alias, run_name):
         base_result_dir, model_alias, f"{run_name}_predictions.csv"
     )
 
+    # Create the parent directory for the prediction file
+    os.makedirs(os.path.dirname(pred_path), exist_ok=True)
+
     # Save predictions to CSV
     pred_df.to_csv(pred_path, index=False)
 
