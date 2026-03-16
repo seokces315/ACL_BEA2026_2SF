@@ -98,7 +98,7 @@ def load_data(data_path):
     kvl_shared_task_df["score"] = kvl_shared_task_df["GLMM_score"].astype(float)
 
     # Reorder DataFrame's columns
-    new_columns = ["target", "pos", "clue", "source", "context", "score"]
+    new_columns = ["item_id", "target", "pos", "clue", "source", "context", "score"]
     kvl_shared_task_df = kvl_shared_task_df[new_columns]
 
     return kvl_shared_task_df
@@ -115,17 +115,6 @@ if __name__ == "__main__":
     kvl_shared_task_train_df = load_data(data_path=train_path)
     kvl_shared_task_dev_df = load_data(data_path=dev_path)
 
-    # Define KVL shared task dataset
-    kvl_shared_task_train_dataset = KVLDataset(df=kvl_shared_task_train_df)
-    kvl_shared_task_dev_dataset = KVLDataset(df=kvl_shared_task_dev_df)
-
     # Print sample
-    print(len(kvl_shared_task_train_dataset))
-    print(len(kvl_shared_task_dev_dataset))
-    print()
-    print(kvl_shared_task_train_dataset[0]["text"])
-    print(kvl_shared_task_train_dataset[0]["label"])
-    print()
-    print(kvl_shared_task_dev_dataset[0]["text"])
-    print(kvl_shared_task_dev_dataset[0]["label"])
-    print()
+    print(kvl_shared_task_train_df.iloc[0])
+    print(kvl_shared_task_dev_df.iloc[0])
