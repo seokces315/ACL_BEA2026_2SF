@@ -17,5 +17,9 @@ datasets==4.5.0
 sentencepiece==0.2.1
 protobuf==3.20.3
 
+# Stage-2 calibration
+lightgbm>=4.5.0
+xgboost>=2.1.0
+
 # Experiment tracking
 wandb==0.25.0

@@ -32,6 +32,9 @@ def compute_metrics(eval_pred):
     # Unpacking predictions and labels
     preds, labels = eval_pred
 
+    if isinstance(preds, tuple):
+        preds = preds[0]
+
     # Flatten to 1D arrays
     preds = preds.flatten()
     labels = labels.flatten()

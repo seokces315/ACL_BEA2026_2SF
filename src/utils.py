@@ -1,5 +1,6 @@
 import os
 import random
+from pathlib import Path
 
 import torch
 import json
@@ -57,8 +58,7 @@ def save_cv_results(fold_results, result_path):
     }
 
     # Save results as a JSON file
-    with open(result_path, "w") as f:
-        json.dump(results, f, indent=4, ensure_ascii=False)
+    save_json(results, result_path)
 
 
 # Append final RMSE and Pearson scores to the result JSON
@@ -72,5 +72,13 @@ def add_final_results(result_path, rmse, pearson):
     results["final_pearson"] = float(pearson)
 
     # Save updated results
-    with open(result_path, "w") as f:
-        json.dump(results, f, indent=4, ensure_ascii=False)
+    save_json(results, result_path)
+
+
+# Save a dictionary as JSON
+def save_json(data, output_path):
+    output_path = Path(output_path)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+
+    with open(output_path, "w") as f:
+        json.dump(data, f, indent=4, ensure_ascii=False)
