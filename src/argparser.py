@@ -26,6 +26,9 @@ def parse_args():
         "--pooling_type", default="CLS", type=str, help="Method for representation"
     )
     arg_parser.add_argument(
+        "--target_type", default="MEAN", type=str, help="Target pooling type"
+    )
+    arg_parser.add_argument(
         "--proj_dim", default=256, type=int, help="Projection dimension"
     )
     arg_parser.add_argument(

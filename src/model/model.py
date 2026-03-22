@@ -7,7 +7,7 @@ from .pooling import (
     MaskedAttentionPooling,
     TargetGuidedAttentionPooling,
 )
-from .head import LinearHead, MLPHead, FusionHead
+from .head import LinearHead, MLPHead, FusionLinearHead, FusionMLPHead
 
 from transformers import AutoTokenizer, AutoModel
 
@@ -128,7 +128,9 @@ class EncoderTaskModel(nn.Module):
 
 # Target-guided model with field-aware pooling and MLP fusion for regression
 class TGAPTaskModel(nn.Module):
-    def __init__(self, encoder, criterion_type, delta, proj_dim, dropout):
+    def __init__(
+        self, encoder, criterion_type, delta, target_type, proj_dim, head_type, dropout
+    ):
         super(TGAPTaskModel, self).__init__()
 
         self.encoder = encoder
@@ -142,8 +144,11 @@ class TGAPTaskModel(nn.Module):
         self.criterion = criterion_map[criterion_type]
 
         # Target-guided pooling modules
-        self.target_pooler = MaskedMeanPooling()
-        # self.target_pooler = MaskedAttentionPooling(hidden_dim=hidden_size)
+        target_map = {
+            "MEAN": MaskedMeanPooling(),
+            "ATTN": MaskedAttentionPooling(hidden_dim=hidden_size),
+        }
+        self.target_pooler = target_map[target_type]
         self.source_pooler = TargetGuidedAttentionPooling(
             hidden_dim=hidden_size, proj_dim=proj_dim, dropout=dropout
         )
@@ -154,14 +159,17 @@ class TGAPTaskModel(nn.Module):
             hidden_dim=hidden_size, proj_dim=proj_dim, dropout=dropout
         )
 
-        # Applies dropout for regularization to reduce overfitting
-        self.dropout = nn.Dropout(dropout)
-
         # Select head type based on the specified type
         n_components = 4
-        self.head = FusionHead(
-            n_components=n_components, hidden_dim=hidden_size, dropout=dropout
-        )
+        head_map = {
+            "LINEAR": FusionLinearHead(
+                n_components=n_components, hidden_dim=hidden_size, dropout=dropout
+            ),
+            "MLP": FusionMLPHead(
+                n_components=n_components, hidden_dim=hidden_size, dropout=dropout
+            ),
+        }
+        self.head = head_map[head_type]
 
     # Forward pass
     def forward(self, **input_dicts):
@@ -241,13 +249,17 @@ def get_base_encoder_model(
 
 
 # Load the Encoder moel with a TGAP-based task head
-def get_tgap_encoder_model(encoder, criterion_type, delta, proj_dim, dropout):
+def get_tgap_encoder_model(
+    encoder, criterion_type, delta, target_type, proj_dim, head_type, dropout
+):
     # Build the TGAP-based task-specific model on top of the Encoder-only Model
     tgap_task_model = TGAPTaskModel(
         encoder=encoder,
         criterion_type=criterion_type,
         delta=delta,
+        target_type=target_type,
         proj_dim=proj_dim,
+        head_type=head_type,
         dropout=dropout,
     )
 
