@@ -1,5 +1,13 @@
-from .pooling import CLSPooling, LastTokenPooling, MeanPooling, AttentionPooling
-from .head import LinearHead, MLPHead
+from .pooling import (
+    CLSPooling,
+    LastTokenPooling,
+    MeanPooling,
+    AttentionPooling,
+    MaskedMeanPooling,
+    MaskedAttentionPooling,
+    TargetGuidedAttentionPooling,
+)
+from .head import LinearHead, MLPHead, FusionHead
 
 from transformers import AutoTokenizer, AutoModel
 
@@ -118,6 +126,86 @@ class EncoderTaskModel(nn.Module):
         return {"logits": logits, "loss": loss}
 
 
+# Target-guided model with field-aware pooling and MLP fusion for regression
+class TGAPTaskModel(nn.Module):
+    def __init__(self, encoder, criterion_type, delta, proj_dim, dropout):
+        super(TGAPTaskModel, self).__init__()
+
+        self.encoder = encoder
+        hidden_size = self.encoder.config.hidden_size
+
+        # Select criterion function based on the specified type
+        criterion_map = {
+            "MSE": nn.MSELoss(),
+            "HUBER": nn.HuberLoss(delta=delta),
+        }
+        self.criterion = criterion_map[criterion_type]
+
+        # Target-guided pooling modules
+        self.target_pooler = MaskedMeanPooling()
+        # self.target_pooler = MaskedAttentionPooling(hidden_dim=hidden_size)
+        self.source_pooler = TargetGuidedAttentionPooling(
+            hidden_dim=hidden_size, proj_dim=proj_dim, dropout=dropout
+        )
+        self.context_pooler = TargetGuidedAttentionPooling(
+            hidden_dim=hidden_size, proj_dim=proj_dim, dropout=dropout
+        )
+        self.clue_pooler = TargetGuidedAttentionPooling(
+            hidden_dim=hidden_size, proj_dim=proj_dim, dropout=dropout
+        )
+
+        # Applies dropout for regularization to reduce overfitting
+        self.dropout = nn.Dropout(dropout)
+
+        # Select head type based on the specified type
+        n_components = 4
+        self.head = FusionHead(
+            n_components=n_components, hidden_dim=hidden_size, dropout=dropout
+        )
+
+    # Forward pass
+    def forward(self, **input_dicts):
+        # Extract input tensors from the batch dictionary
+        input_ids = input_dicts["input_ids"]
+        attention_mask = input_dicts["attention_mask"]
+
+        # Perform encoder backbone inferencing
+        outputs = self.encoder(
+            input_ids=input_ids,
+            attention_mask=attention_mask,
+            output_hidden_states=False,
+        )
+
+        # Pool target token embeddings using the target mask
+        last_hidden_state = outputs.last_hidden_state
+        target_mask = input_dicts["target_mask"]
+        target_emb = self.target_pooler(last_hidden_state, target_mask)
+
+        # Pool source-specific token representations
+        source_mask = input_dicts["source_mask"]
+        source_emb = self.source_pooler(target_emb, last_hidden_state, source_mask)
+
+        # Pool context-related token representations
+        context_mask = input_dicts["context_mask"]
+        context_emb = self.context_pooler(target_emb, last_hidden_state, context_mask)
+
+        # Pool clue-relevant token representations
+        clue_mask = input_dicts["clue_mask"]
+        clue_emb = self.clue_pooler(target_emb, last_hidden_state, clue_mask)
+
+        # Concatenate target and field-specific representation
+        fused_emb = torch.cat([target_emb, source_emb, context_emb, clue_emb], dim=-1)
+
+        # Compute task-specific logits
+        logits = self.head(fused_emb).squeeze(-1)
+        labels = input_dicts["labels"].squeeze(-1)
+
+        # Compute regression loss when labels are available
+        loss = self.criterion(logits.float(), labels.float())
+
+        return {"logits": logits, "loss": loss}
+
+
 # Load the Encoder-only Model
 def load_encoder(model_id):
     # Initialize tokenizer and set configurations
@@ -135,7 +223,7 @@ def load_encoder(model_id):
 
 
 # Load the Encoder Model with a task head
-def get_encoder_model(
+def get_base_encoder_model(
     encoder, criterion_type, delta, pooling_type, head_type, r, dropout
 ):
     # Build the task-specific model on top of the Encoder-only Model
@@ -150,3 +238,17 @@ def get_encoder_model(
     )
 
     return encoder_task_model
+
+
+# Load the Encoder moel with a TGAP-based task head
+def get_tgap_encoder_model(encoder, criterion_type, delta, proj_dim, dropout):
+    # Build the TGAP-based task-specific model on top of the Encoder-only Model
+    tgap_task_model = TGAPTaskModel(
+        encoder=encoder,
+        criterion_type=criterion_type,
+        delta=delta,
+        proj_dim=proj_dim,
+        dropout=dropout,
+    )
+
+    return tgap_task_model

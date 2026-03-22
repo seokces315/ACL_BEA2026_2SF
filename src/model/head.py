@@ -23,10 +23,10 @@ class MLPHead(nn.Module):
 
         reduced_dim = hidden_dim // r
         self.norm = nn.LayerNorm(hidden_dim)
-        self.fc1 = nn.Linear(hidden_dim, reduced_dim, bias=False)
+        self.fc1 = nn.Linear(hidden_dim, reduced_dim)
+        self.fc2 = nn.Linear(reduced_dim, 1)
         self.activation = nn.GELU()
         self.dropout = nn.Dropout(dropout)
-        self.fc2 = nn.Linear(reduced_dim, 1)
 
     def forward(self, x):
         x = self.norm(x)
@@ -34,3 +34,28 @@ class MLPHead(nn.Module):
         x = self.activation(x)
         x = self.dropout(x)
         return self.fc2(x)
+
+
+# MLP-based fusion head that concatenated component representations
+class FusionHead(nn.Module):
+    # Initializer
+    def __init__(self, n_components, hidden_dim, dropout):
+        super(FusionHead, self).__init__()
+
+        fusion_dim = n_components * hidden_dim
+        self.norm = nn.LayerNorm(fusion_dim)
+        self.fc1 = nn.Linear(fusion_dim, hidden_dim)
+        self.fc2 = nn.Linear(hidden_dim, hidden_dim)
+        self.activation = nn.GELU()
+        self.dropout = nn.Dropout(dropout)
+        self.out = nn.Linear(hidden_dim, 1)
+
+    def forward(self, x):
+        x = self.norm(x)
+        x = self.fc1(x)
+        x = self.activation(x)
+        x = self.dropout(x)
+        x = self.fc2(x)
+        x = self.activation(x)
+        x = self.dropout(x)
+        return self.out(x)

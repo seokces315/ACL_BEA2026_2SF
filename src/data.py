@@ -61,12 +61,13 @@ class KVLDataset(Dataset):
             target = row["target"]
 
             prompt = sep.join([source, context, clue, target])
-        prompt = (
-            f"Spanish context: {row['context']}\n"
-            f"Spanish word: {row['source']}\n"
-            f"English translation: {row['target']}\n"
-            f"Meaning clue: {row['clue']} ({row['pos']})"
-        )
+        else:
+            prompt = (
+                f"Spanish context: {row['context']}\n"
+                f"Spanish word: {row['source']}\n"
+                f"English translation: {row['target']}\n"
+                f"Meaning clue: {row['clue']} ({row['pos']})"
+            )
 
         return {"text": prompt, "label": row["score"]}
 
