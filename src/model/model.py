@@ -5,6 +5,53 @@ from transformers import AutoTokenizer, AutoModel
 
 import torch.nn as nn
 import torch
+import numpy as np
+
+
+# Custom Log-Cosh Loss
+class LogCoshLoss(nn.Module):
+    def __init__(self):
+        super(LogCoshLoss, self).__init__()
+    
+    def forward(self, y_pred, y_true):
+        def _log_cosh(x):
+            return x + torch.nn.functional.softplus(-2. * x) - np.log(2.)
+        return torch.mean(_log_cosh(y_pred - y_true))
+
+
+# Custom Quantile Loss
+class QuantileLoss(nn.Module):
+    def __init__(self, quantile=0.5):
+        super(QuantileLoss, self).__init__()
+        self.quantile = quantile
+    
+    def forward(self, y_pred, y_true):
+        errors = y_true - y_pred
+        return torch.mean(torch.max((self.quantile - 1) * errors, self.quantile * errors))
+
+
+# Custom Hybrid MSE + MAE Loss
+class HybridMSEMAE(nn.Module):
+    def __init__(self, alpha=0.7):
+        super(HybridMSEMAE, self).__init__()
+        self.alpha = alpha
+        self.mse = nn.MSELoss()
+        self.mae = nn.L1Loss()
+    
+    def forward(self, y_pred, y_true):
+        return self.alpha * self.mse(y_pred, y_true) + (1 - self.alpha) * self.mae(y_pred, y_true)
+
+
+# Custom Hybrid MSE + LogCosh Loss
+class HybridMSELogCosh(nn.Module):
+    def __init__(self, alpha=0.7):
+        super(HybridMSELogCosh, self).__init__()
+        self.alpha = alpha
+        self.mse = nn.MSELoss()
+        self.log_cosh = LogCoshLoss()
+    
+    def forward(self, y_pred, y_true):
+        return self.alpha * self.mse(y_pred, y_true) + (1 - self.alpha) * self.log_cosh(y_pred, y_true)
 
 
 # Encoder-based regression model
@@ -71,9 +118,15 @@ class EncoderTaskModel(nn.Module):
         # Select criterion function based on the specified type
         criterion_map = {
             "MSE": nn.MSELoss(),
+            "MAE": nn.L1Loss(),
             "HUBER": nn.HuberLoss(delta=delta),
+            "SMOOTH_L1": nn.SmoothL1Loss(beta=delta),
+            "LOG_COSH": LogCoshLoss(),
+            "QUANTILE": QuantileLoss(quantile=0.5),
+            "HYBRID_MSE_MAE": HybridMSEMAE(alpha=0.7),
+            "HYBRID_MSE_LOGCOSH": HybridMSELogCosh(alpha=0.7),
         }
-        self.criterion = criterion_map[criterion_type]
+        self.criterion = criterion_map[criterion_type.upper()]
 
         # Select the pooler based on the specified type
         pooling_map = {

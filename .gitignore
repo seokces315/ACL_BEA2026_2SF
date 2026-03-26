@@ -5,4 +5,5 @@ wandb/
 __pycache__
 .vscode
 .env
-main.py
+trying/
+checkpoints/

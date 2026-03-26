@@ -16,7 +16,7 @@ def parse_args():
     )
     arg_parser.add_argument("--n_bins", default=10, type=int)
     arg_parser.add_argument(
-        "--model_id", default="FacebookAI/xlm-roberta-base", type=str
+        "--model_id", default="microsoft/mdeberta-v3-base", type=str
     )
     arg_parser.add_argument(
         "--criterion_type", default="MSE", type=str, help="Loss function"
@@ -43,7 +43,7 @@ def parse_args():
         "--accum_steps", default=2, type=int, help="Number of accumulation steps"
     )
     arg_parser.add_argument(
-        "--num_epochs", default=3, type=int, help="Total number of training epochs"
+        "--num_epochs", default=30, type=int, help="Total number of training epochs"
     )
     arg_parser.add_argument(
         "--learning_rate", default=2e-5, type=float, help="Initial learning rate"
