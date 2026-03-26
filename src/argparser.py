@@ -29,7 +29,10 @@ def parse_args():
         "--target_type", default="MEAN", type=str, help="Target pooling type"
     )
     arg_parser.add_argument(
-        "--proj_dim", default=256, type=int, help="Projection dimension"
+        "--fusion_type", default="GF", type=str, help="Field fusion type"
+    )
+    arg_parser.add_argument(
+        "--proj_dim", default=128, type=int, help="Projection dimension"
     )
     arg_parser.add_argument(
         "--head_type", default="LINEAR", type=str, help="Projection type"

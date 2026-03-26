@@ -1,4 +1,6 @@
+import torch
 import torch.nn as nn
+import torch.nn.functional as F
 
 
 # Simple linear project head with LayerNorm
@@ -36,13 +38,13 @@ class MLPHead(nn.Module):
         return self.fc2(x)
 
 
-# Linear-based fusion head that concatenated component representations
+# Linear-based fusion head that concatenated field representations
 class FusionLinearHead(nn.Module):
     # Initializer
-    def __init__(self, n_components, hidden_dim, dropout):
+    def __init__(self, num_fields, hidden_dim, dropout):
         super(FusionLinearHead, self).__init__()
 
-        fusion_dim = n_components * hidden_dim
+        fusion_dim = num_fields * hidden_dim
         self.norm = nn.LayerNorm(fusion_dim)
         self.fc1 = nn.Linear(fusion_dim, hidden_dim)
         self.fc2 = nn.Linear(hidden_dim, 1)
@@ -57,13 +59,13 @@ class FusionLinearHead(nn.Module):
         return self.fc2(x)
 
 
-# MLP-based fusion head that concatenated component representations
+# MLP-based fusion head that concatenated field representations
 class FusionMLPHead(nn.Module):
     # Initializer
-    def __init__(self, n_components, hidden_dim, dropout):
+    def __init__(self, num_fields, hidden_dim, dropout):
         super(FusionMLPHead, self).__init__()
 
-        fusion_dim = n_components * hidden_dim
+        fusion_dim = num_fields * hidden_dim
         self.norm = nn.LayerNorm(fusion_dim)
         self.fc1 = nn.Linear(fusion_dim, hidden_dim)
         self.fc2 = nn.Linear(hidden_dim, hidden_dim)
@@ -80,3 +82,72 @@ class FusionMLPHead(nn.Module):
         x = self.activation(x)
         x = self.dropout(x)
         return self.out(x)
+
+
+# Module for weighting and fusing field embeddings
+class GatedFieldFusion(nn.Module):
+    # Initializer
+    def __init__(self, hidden_dim):
+        super(GatedFieldFusion, self).__init__()
+
+        # Gating network to compute importance scores for each field
+        self.gate = nn.Sequential(
+            nn.Linear(hidden_dim, hidden_dim),
+            nn.GELU(),
+            nn.Linear(hidden_dim, 1),
+        )
+
+    # Forward pass
+    def forward(self, field_embs, target_emb=None):
+        # (B, N_fields, 1), per-field importance scores
+        gated_scores = self.gate(field_embs)
+
+        # Normalize scores across fields to obtain attention weights
+        weights = F.softmax(gated_scores, dim=1)
+
+        # Compute weighted sum of field embeddings to obtain fused representation
+        fused = (weights * field_embs).sum(dim=1)
+
+        return fused
+
+
+# Module for target-aware gated fusion of field embeddings conditioned on a target embedding
+class TargetAwareFieldFusion(nn.Module):
+    # Initializer
+    def __init__(self, hidden_dim):
+        super(TargetAwareFieldFusion, self).__init__()
+
+        # Gating network to compute importance scores for each field
+        bottleneck_dim = hidden_dim // 4
+        self.gate = nn.Sequential(
+            nn.Linear(hidden_dim * 2, hidden_dim),
+            nn.GELU(),
+            nn.Linear(hidden_dim, bottleneck_dim),
+            nn.GELU(),
+            nn.Linear(bottleneck_dim, 1),
+        )
+
+    # Forward pass
+    def forward(self, field_embs, target_emb=None):
+        # field_embs: (B, N, D), target_emb: (B, D)
+        B, N, D = field_embs.shape
+
+        # Expand target to match number of fields
+        target_expanded = target_emb.unsqueeze(1).expand(B, N, D)
+
+        # Concatenate field and target embedding
+        fused_emb = torch.cat([field_embs, target_expanded], dim=-1)
+
+        # Compute gating scores for each field
+        gated_scores = self.gate(fused_emb)
+
+        # Normalize scores into attention weights
+        weights = F.softmax(gated_scores, dim=1)
+
+        # Weighted sum of field embeddings
+        fused = (weights * field_embs).sum(dim=1)
+
+        # Residual connection with target embedding
+        fused = fused + target_emb
+
+        return fused
