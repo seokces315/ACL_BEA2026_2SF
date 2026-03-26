@@ -238,14 +238,16 @@ class FAGTaskModel(nn.Module):
         self.criterion = criterion_map[criterion_type]
 
         # Field-wise pooling modules
-        pooling_map = {
-            "MEAN": MaskedMeanPooling(),
-            "ATTN": MaskedAttentionPooling(hidden_dim=hidden_size),
-        }
-        self.source_pooler = pooling_map[pooling_type]
-        self.context_pooler = pooling_map[pooling_type]
-        self.clue_pooler = pooling_map[pooling_type]
-        self.target_pooler = pooling_map[pooling_type]
+        if pooling_type == "MEAN":
+            self.source_pooler = MaskedMeanPooling()
+            self.context_pooler = MaskedMeanPooling()
+            self.clue_pooler = MaskedMeanPooling()
+            self.target_pooler = MaskedMeanPooling()
+        elif pooling_type == "ATTN":
+            self.source_pooler = MaskedAttentionPooling(hidden_dim=hidden_size)
+            self.context_pooler = MaskedAttentionPooling(hidden_dim=hidden_size)
+            self.clue_pooler = MaskedAttentionPooling(hidden_dim=hidden_size)
+            self.target_pooler = MaskedAttentionPooling(hidden_dim=hidden_size)
 
         # Select fusion module based on the specified type
         fusion_map = {
