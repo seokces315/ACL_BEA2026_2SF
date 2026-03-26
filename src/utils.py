@@ -71,7 +71,9 @@ def save_oof_preds(item_ids, final_preds, model_alias, run_name):
     base_result_dir = f"../out"
 
     # Construct the output CSV file path using model alias and run name
-    pred_path = os.path.join(base_result_dir, model_alias, f"{run_name}_OOF.csv")
+    pred_path = os.path.join(
+        base_result_dir, f"{model_alias}_FAG", f"{run_name}_OOF.csv"
+    )
 
     # Create the parent directory for the prediction file
     os.makedirs(os.path.dirname(pred_path), exist_ok=True)
@@ -89,7 +91,9 @@ def save_final_preds(item_ids, final_preds, model_alias, run_name):
     base_result_dir = f"../out"
 
     # Construct the output CSV file path using model alias and run name
-    pred_path = os.path.join(base_result_dir, model_alias, f"{run_name}_FINAL.csv")
+    pred_path = os.path.join(
+        base_result_dir, f"{model_alias}_FAG", f"{run_name}_FINAL.csv"
+    )
 
     # Create the parent directory for the prediction file
     os.makedirs(os.path.dirname(pred_path), exist_ok=True)
