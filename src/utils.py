@@ -83,9 +83,14 @@ def save_oof_preds(item_ids, oof_preds, seed, model_alias, run_name):
 
 
 # Save final ensemble predictions as a CSV submission file
-def save_final_preds(item_ids, final_preds, seed, model_alias, run_name):
-    # Create a DataFrame containing item IDs and their predicted scores
-    pred_df = pd.DataFrame({"item_id": item_ids, "prediction": final_preds})
+def save_final_preds(item_ids, fold_preds, seed, model_alias, run_name):
+    # Create a DataFrame containing item IDs
+    pred_df = pd.DataFrame({"item_id": item_ids})
+
+    # Add one column per fold using OOF predictions
+    n_splits = fold_preds.shape[1]
+    for i in range(n_splits):
+        pred_df[f"Fold_{i + 1}"] = fold_preds[:, i]
 
     # Define the base directory where prediction files will be stored
     base_result_dir = f"../out"

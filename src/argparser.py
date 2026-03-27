@@ -14,6 +14,9 @@ def parse_args():
     arg_parser.add_argument(
         "--dev_dataset", default="kvl_shared_task_es_dev.csv", type=str
     )
+    arg_parser.add_argument(
+        "--test_dataset", default="kvl_shared_task_es_test.csv", type=str
+    )
     arg_parser.add_argument("--n_bins", default=10, type=int)
     arg_parser.add_argument(
         "--model_id", default="FacebookAI/xlm-roberta-base", type=str

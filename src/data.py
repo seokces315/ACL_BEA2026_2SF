@@ -105,6 +105,33 @@ def load_data(data_path):
     return kvl_shared_task_df
 
 
+# Function to re-define given training data
+def load_test_data(data_path):
+    # Load csv file
+    kvl_shared_task_df = pd.read_csv(data_path)
+
+    # Data transformation
+    kvl_shared_task_df["target"] = kvl_shared_task_df["en_target_word"].str.strip()
+    kvl_shared_task_df["pos"] = (
+        kvl_shared_task_df["en_target_pos"].str.strip().str.lower()
+    )
+    kvl_shared_task_df["clue"] = (
+        kvl_shared_task_df["en_target_clue"].str.strip().str.lower()
+    )
+    kvl_shared_task_df["source"] = (
+        kvl_shared_task_df["L1_source_word"].map(norm_nfc).str.strip()
+    )
+    kvl_shared_task_df["context"] = (
+        kvl_shared_task_df["L1_context"].map(norm_nfc).str.strip()
+    )
+
+    # Reorder DataFrame's columns
+    new_columns = ["item_id", "target", "pos", "clue", "source", "context"]
+    kvl_shared_task_df = kvl_shared_task_df[new_columns]
+
+    return kvl_shared_task_df
+
+
 if __name__ == "__main__":
     # Local vars
     train_dataset = "kvl_shared_task_es_train.csv"
