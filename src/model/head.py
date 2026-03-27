@@ -174,3 +174,34 @@ class FieldWeightedFusion(nn.Module):
         pooled = weighted.sum(dim=1)
 
         return pooled
+
+
+# Module for fusing field embeddings via target-conditioned attention weights
+class TargetWeightedFusion(nn.Module):
+    # Initializer
+    def __init__(self, hidden_dim):
+        super(TargetWeightedFusion, self).__init__()
+
+        # Projection layers for attention
+        self.q_proj = nn.Linear(hidden_dim, hidden_dim)
+        self.k_proj = nn.Linear(hidden_dim, hidden_dim)
+
+        # Scaling factor for stabilizing dot-product attention
+        self.scale = hidden_dim**0.5
+
+    # Forward pass
+    def forward(self, field_embs, target_emb=None):
+        # Project target to query and fields to key space
+        query = self.q_proj(target_emb).unsqueeze(1)
+        key = self.k_proj(field_embs)
+
+        # Compute scaled-dot product attention scores
+        attn_scores = torch.matmul(query, key.transpose(1, 2)) / self.scale
+
+        # Normalize scores into attention weights over fields
+        weights = F.softmax(attn_scores, dim=-1)
+
+        # Compute weighted sum of field embeddings
+        pooled = torch.matmul(weights, field_embs).squeeze(1)
+
+        return pooled
