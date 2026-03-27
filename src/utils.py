@@ -64,13 +64,8 @@ def save_cv_results(fold_results, result_path):
 
 # Save OOF predictions as a CSV submission file
 def save_oof_preds(item_ids, oof_preds, seed, model_alias, run_name):
-    # Create a DataFrame containing item IDs
-    pred_df = pd.DataFrame({"item_id": item_ids})
-
-    # Add one column per fold using OOF predictions
-    n_splits = oof_preds.shape[1]
-    for i in range(n_splits):
-        pred_df[f"fold_{i + 1}"] = oof_preds[:, i]
+    # Create a DataFrame containing item IDs and their predicted scores
+    pred_df = pd.DataFrame({"item_id": item_ids, "prediction": oof_preds})
 
     # Define the base directory where prediction files will be stored
     base_result_dir = f"../out"
