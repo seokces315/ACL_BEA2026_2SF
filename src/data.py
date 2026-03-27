@@ -72,6 +72,39 @@ class KVLDataset(Dataset):
         return {"text": prompt, "label": row["score"]}
 
 
+# Custom dataset for BEA Shared Task
+class KVLTestDataset(Dataset):
+    def __init__(self, df, template_type, tokenizer):
+        self.df = df.reset_index(drop=True)
+        self.template_type = template_type
+        self.tokenizer = tokenizer
+
+    def __len__(self):
+        return len(self.df)
+
+    def __getitem__(self, idx):
+        row = self.df.iloc[idx]
+
+        if self.template_type == "BA":
+            sep = f" {self.tokenizer.sep_token} "
+
+            source = row["source"]
+            context = row["context"]
+            clue = row["clue"]
+            target = row["target"]
+
+            prompt = sep.join([source, context, clue, target])
+        else:
+            prompt = (
+                f"Spanish context: {row['context']}\n"
+                f"Spanish word: {row['source']}\n"
+                f"English translation: {row['target']}\n"
+                f"Meaning clue: {row['clue']} ({row['pos']})"
+            )
+
+        return {"text": prompt}
+
+
 # Normalize a string to Unicode NFC form
 def norm_nfc(str):
     return unicodedata.normalize("NFC", str)

@@ -122,12 +122,18 @@ class EncoderTaskModel(nn.Module):
 
         # Compute task-specific logits
         logits = self.head(pooled).squeeze(-1)
-        labels = input_dicts["labels"].squeeze(-1)
 
-        # Compute regression loss when labels are available
-        loss = self.criterion(logits.float(), labels.float())
+        labels = input_dicts.get("labels", None)
 
-        return {"logits": logits, "loss": loss}
+        if labels is not None:
+            labels = labels.squeeze(-1)
+
+            # Compute regression loss when labels are available
+            loss = self.criterion(logits.float(), labels.float())
+
+            return {"logits": logits, "loss": loss}
+
+        return {"logits": logits}
 
 
 # Target-guided model with field-aware pooling and MLP fusion for regression

@@ -39,6 +39,36 @@ def build_data_collator(tokenizer):
 
 
 # Wrapping class for tokenizer
+def build_test_data_collator(tokenizer):
+    # Data collator function
+    def data_collator(batch):
+        # Extract input texts and corresponding labels from the batch
+        texts = [item["text"] for item in batch]
+
+        # Tokenize input texts with dynamic padding
+        encoded_texts = tokenizer(
+            texts,
+            padding="longest",
+            truncation=True,
+            max_length=512,
+            return_tensors="pt",
+        )
+
+        # Extract input IDs and attention mask from the encoded batch
+        input_ids = encoded_texts["input_ids"]
+        attention_mask = encoded_texts["attention_mask"]
+
+        # Return model inputs in the format expected by HuggingFace Trainer
+        return {
+            "input_ids": input_ids,
+            "attention_mask": attention_mask,
+        }
+
+    # Return the configured collator function
+    return data_collator
+
+
+# Wrapping class for tokenizer
 def build_mask_added_data_collator(tokenizer):
     # Retrieve the token IDs for the separator token
     sep_id = tokenizer.sep_token_id
