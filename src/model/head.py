@@ -151,3 +151,26 @@ class TargetAwareFieldFusion(nn.Module):
         fused = fused + target_emb
 
         return fused
+
+
+# Module for fusing field embeddings via learnable global importance weights
+class FieldWeightedFusion(nn.Module):
+    # Initializer
+    def __init__(self, num_fields):
+        super(FieldWeightedFusion, self).__init__()
+
+        # Learnable global importance weights for each field
+        self.field_weights = nn.Parameter(torch.ones(num_fields))
+
+    # Forward pass
+    def forward(self, field_embs, target_emb=None):
+        # Convert learnable field weights into a normalized importance distribution
+        weights = F.softmax(self.field_weights, dim=0)
+
+        # Apply field-wise importance weights to each embedding
+        weighted = field_embs * weights.unsqueeze(0).unsqueeze(-1)
+
+        # Sum the weighted field embeddings across fields
+        pooled = weighted.sum(dim=1)
+
+        return pooled
