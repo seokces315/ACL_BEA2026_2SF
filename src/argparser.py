@@ -46,6 +46,9 @@ def parse_args():
         "--n_splits", default=5, type=int, help="Number of folds for cross-validation"
     )
     arg_parser.add_argument(
+        "--goal", default="", type=str, help="Current Experiment's type"
+    )
+    arg_parser.add_argument(
         "--template_type", default="BA", type=str, help="Dataset's prompt type"
     )
     arg_parser.add_argument(
