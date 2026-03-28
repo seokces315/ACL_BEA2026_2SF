@@ -12,9 +12,8 @@ from .head import (
     MLPHead,
     FusionLinearHead,
     FusionMLPHead,
-    GatedFieldFusion,
-    TargetAwareFieldFusion,
 )
+from .fusion import GatedFieldFusion, TargetAwareFieldFusion
 
 from transformers import AutoTokenizer, AutoModel
 
