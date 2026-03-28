@@ -107,15 +107,15 @@ def save_submit_preds(item_ids, fold_preds, seed, model_alias, goal, run_name):
     pred_df.to_csv(pred_path, index=False)
 
 
-# Append final RMSE and Pearson scores to the result JSON
-def add_final_results(result_path, rmse, pearson):
+# Append ensemble RMSE and Pearson scores to the result JSON
+def add_ensemble_results(result_path, rmse, pearson):
     # Load existing result json
     with open(result_path, "r") as f:
         results = json.load(f)
 
     # A final ensemble evaluation metrics
-    results["final_rmse"] = float(rmse)
-    results["final_pearson"] = float(pearson)
+    results["ensemble_rmse"] = float(rmse)
+    results["ensemble_pearson"] = float(pearson)
 
     # Save updated results
     with open(result_path, "w") as f:

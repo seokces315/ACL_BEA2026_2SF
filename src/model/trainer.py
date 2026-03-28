@@ -119,8 +119,8 @@ def build_mask_added_data_collator(tokenizer):
 
 
 # Function for aggregate predictions from multiple folds
-def ensemble_predictions(ensemble_preds):
+def ensemble_predictions(fold_preds):
     # Aggregate ensemble predictions
-    final_preds = np.mean(ensemble_preds, axis=0)
+    ensemble_preds = np.mean(fold_preds, axis=0)
 
-    return final_preds
+    return ensemble_preds
